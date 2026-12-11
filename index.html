@@ -848,7 +848,7 @@
     function updateUI() { document.getElementById('lv').innerText = Math.min(lv, MAX_LEVEL); document.getElementById('exp-bar-fill').style.width = love + "%"; }
     
     function shareX() {
-        const text = encodeURIComponent(`ランぬ、【${currentTitle}】SCORE ${finalScore.toLocaleString()}で修行完了だ！\n記録${gameClearTime.toFixed(2)}秒 / 最高${maxCombo} COMBO\n称号：${currentTitle}\n#ランぬ修行中 https://wagamamalannu.lanchangame.com/`);
+        const text = encodeURIComponent(`ランぬ、【${currentTitle}】SCORE ${finalScore.toLocaleString()}で修行完了だ！\n記録${gameClearTime.toFixed(2)}秒 / 最高${maxCombo} COMBO\n称号：${currentTitle}\n#ランぬ修行中 https://wagamamalannu.lanchangame.com/=?`);
         window.open(`https://twitter.com/intent/tweet?text=${text}`, '_blank');
     }
 </script>
