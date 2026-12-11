@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ランぬ修行中！</title>
+    
+    <style>
+        :root { 
+            --p-light: #e0f7fa; 
+            --p-main: #81d4fa; 
+            --p-dark: #0288d1; 
+            --danger: #ff5252; 
+        }
+        body { margin: 0; padding: 0; display: flex; justify-content: center; min-height: 100dvh; background: #1a2a3a; font-family: 'Hiragino Maru Gothic Pro', sans-serif; overflow: hidden; }
+        
+        #game-container { 
+            width: 100vw; max-width: 450px; height: 100dvh; 
+            background: white; position: relative; display: flex; flex-direction: column; 
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5); overflow: hidden; 
+            transition: background 0.5s ease;
+        }
+        
+        /* レベル別背景色（フラットカラーに変更） */
+        .bg-lv1 { background: #eefbff !important; }
+        .bg-lv2 { background: #eef8ef !important; }
+        .bg-lv3 { background: #fffbe5 !important; }
+        .bg-lv4 { background: #fff1df !important; }
+        .bg-lv5 { background: #fcebf1 !important; }
+        .bg-lv6 { background: #f3eafa !important; }
+        .bg-lv7 { background: #eeeafd !important; }
+        
+        .bg-rainbow {
+            animation: rainbowBG 1.5s linear infinite !important;
+        }
+        @keyframes rainbowBG {
+            0% { background: #ffcccc; }
+            20% { background: #ccffcc; }
+            40% { background: #ccccff; }
+            60% { background: #ffffcc; }
+            80% { background: #ffccff; }
+            100% { background: #ffcccc; }
+        }
+
+        #timer-area { flex-shrink: 0; padding-top: 10px; background: rgba(255,255,255,0.7); z-index: 20; }
+        #timer-display { text-align: center; font-size: 28px; font-weight: bold; color: var(--p-dark); margin: 0; }
+        #limit-display { text-align: center; font-size: 16px; font-weight: bold; color: var(--danger); margin: 2px 0 5px 0; }
+        
+        #header { padding: 0 20px 5px; text-align: center; }
+        .stats { font-weight: bold; color: var(--p-dark); font-size: 14px; margin-bottom: 2px; }
+        #exp-bar-bg { width: 100%; height: 10px; background: rgba(0,0,0,0.1); border-radius: 5px; }
+        #exp-bar-fill { width: 0%; height: 100%; background: var(--p-dark); transition: width 0.2s; }
+        
+        #stage { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-start; align-items: center; position: relative; padding-top: 10px; box-sizing: border-box; overflow: hidden; }
+        #msg-bubble { background: white; padding: 10px 15px; border-radius: 20px; margin-bottom: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); font-weight: bold; width: 85%; text-align: center; border: 2px solid var(--p-main); z-index: 5; font-size: 14px; }
+        .wanted-hidden { visibility: hidden; }
+        #avatar-container { width: 60%; max-width: 250px; flex: 1; min-height: 0; display: flex; justify-content: center; align-items: flex-end; transition: 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); position: relative;}
+        #avatar-img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 10px 15px rgba(0,0,0,0.1)); z-index: 2; position: relative;}
+        
+        /* フラッシュ演出 */
+        .ring-flash { position: absolute; width: 100px; height: 100px; border-radius: 50%; border: 15px solid rgba(255,215,0,0.8); top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.1); opacity: 1; pointer-events: none; z-index: 1; animation: flashAnim 0.6s ease-out forwards; }
+        @keyframes flashAnim { 100% { transform: translate(-50%, -50%) scale(3); opacity: 0; border-width: 2px; } }
+        
+        /* パーティクル演出 */
+        .particle { position: absolute; width: 15px; height: 15px; border-radius: 50%; background: gold; pointer-events: none; z-index: 3; animation: particleAnim 0.8s cubic-bezier(0.1, 0.8, 0.3, 1) forwards; }
+        .particle.star { background: transparent; clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); background-color: #ffeb3b; }
+        .particle.sparkle { background: transparent; clip-path: polygon(50% 0%, 55% 45%, 100% 50%, 55% 55%, 50% 100%, 45% 55%, 0% 50%, 45% 45%); background-color: #fff; }
+        @keyframes particleAnim {
+            0% { transform: translate(-50%, -50%) scale(0.5); opacity: 1; }
+            100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.5) rotate(180deg); opacity: 0; }
+        }
+
+        #tray-scroll-area { flex-shrink: 0; height: 200px; background: rgba(255,255,255,0.5); border-top: 1px solid rgba(0,0,0,0.1); overflow-y: auto; }
+        #tray { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px 12px 30px; }
+        .item-btn { border: 1px solid rgba(0,0,0,0.1); border-radius: 15px; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 80px; cursor: pointer; background: white; transition: 0.1s; }
+        .item-label { font-size: 9px; font-weight: bold; color: #666; margin-top: 2px; text-align: center; }
+        .item-btn span { font-size: 24px; }
+        .item-btn:active { transform: scale(0.9); }
+        .item-btn.disabled { opacity: 0.2; pointer-events: none; }
+        
+        .overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(2, 136, 209, 0.98); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 100; color: white; text-align: center; padding: 20px; box-sizing: border-box; }
+        
+        /* スタート画面・リザルト画面共通 華やか背景 */
+        .overlay-bg { background: linear-gradient(135deg, rgba(2, 136, 209, 0.95), rgba(129, 212, 250, 0.95)); }
+        .bg-effects { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; background-image: radial-gradient(circle, rgba(255,255,255,0.3) 2px, transparent 3px); background-size: 40px 40px; animation: bgScroll 30s linear infinite; }
+        @keyframes bgScroll { 0% { background-position: 0 0; } 100% { background-position: 120px 120px; } }
+
+        /* タイトル・スタート画面要素 */
+        #start-screen { justify-content: flex-start; overflow-y: auto; }
+        .start-content { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; width: 100%; margin-top: auto; margin-bottom: auto; padding: 20px 0; flex-shrink: 0; }
+        .title-img { width: min(90%, 360px); max-height: 190px; object-fit: contain; height: auto; margin-bottom: 12px; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3)); animation: floatTitle 3s ease-in-out infinite; }
+        @keyframes floatTitle { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+        
+        .start-desc { font-size: 15px; font-weight: bold; color: #fff; text-shadow: 1px 1px 3px rgba(0,0,0,0.5); margin-bottom: 15px; line-height: 1.5; }
+        
+        .start-avatar { max-width: 195px; height: auto; margin-bottom: 20px; filter: drop-shadow(0 15px 15px rgba(0,0,0,0.4)); animation: floatAvatar 4s ease-in-out infinite; position: relative; }
+        @keyframes floatAvatar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+        .avatar-glow { position: absolute; width: 120px; height: 120px; background: radial-gradient(circle, rgba(255,255,255,0.5) 0%, transparent 70%); border-radius: 50%; z-index: -1; top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+
+        .start-cards { display: flex; gap: 10px; margin-bottom: 25px; width: 95%; max-width: 400px; justify-content: center; }
+        .start-card { background: rgba(255,255,255,0.2); backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.5); border-radius: 12px; padding: 10px; flex: 1; box-shadow: 0 4px 10px rgba(0,0,0,0.15); }
+        .start-card-title { font-size: 11px; color: #e0f7fa; font-weight: bold; margin-bottom: 5px; }
+        .start-card-value { font-size: 20px; font-weight: 900; color: #fff; text-shadow: 1px 1px 2px rgba(0,0,0,0.4); }
+
+        .btn-main { padding: 15px 40px; border-radius: 30px; border: 2px solid #fff; background: linear-gradient(to bottom, #ffffff, #e0f7fa); color: var(--p-dark); font-weight: 900; cursor: pointer; font-size: 20px; box-shadow: 0 6px 15px rgba(0,0,0,0.3), inset 0 -3px 0 rgba(0,0,0,0.1); transition: transform 0.1s, box-shadow 0.1s; }
+        .btn-main:active { transform: scale(0.95) translateY(2px); box-shadow: 0 2px 5px rgba(0,0,0,0.3), inset 0 -1px 0 rgba(0,0,0,0.1); }
+        
+        .sulking { animation: shake 0.1s infinite; }
+        .sulking-filter { filter: grayscale(1) contrast(1.2) opacity(0.7) !important; }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
+
+        /* コンボ表示（控えめなデザイン・レイアウト内に配置） */
+        .combo-area { height: 24px; display: flex; justify-content: center; align-items: center; margin-top: 5px; margin-bottom: 5px;}
+        .combo-text { font-size: 18px; font-weight: bold; color: #ff9800; pointer-events: none; opacity: 0; transition: transform 0.1s, opacity 0.2s; transform: scale(1); }
+        .combo-anim { transform: scale(1.08) !important; opacity: 1 !important; }
+        .combo-lvl2 { color: #f57c00; }
+        .combo-lvl3 { color: #e65100; font-size: 20px; font-weight: 900;}
+        .combo-lvl4 { color: #ff6d00; font-size: 24px; font-weight: 900; }
+
+        /* ボーナス表示（タイマーエリア付近に移動） */
+        .bonus-text { display: inline-block; font-size: 12px; font-weight: bold; color: #ff4081; background: rgba(255,255,255,0.9); padding: 2px 8px; border-radius: 10px; border: 2px solid #ff4081; pointer-events: none; opacity: 0; transition: opacity 0.2s; margin-left: 10px; }
+        
+        /* リアクションスタンプ表示 */
+        .reaction-text { position: absolute; bottom: 150px; left: 50%; transform: translateX(-50%) rotate(-5deg); font-size: 20px; font-weight: 900; color: #fff; background: #0288d1; padding: 8px 18px; border-radius: 20px; border: 3px solid #fff; box-shadow: 0 5px 15px rgba(0,0,0,0.3); pointer-events: none; opacity: 0; z-index: 15; white-space: nowrap; transition: opacity 0.3s; }
+        .reaction-anim { animation: stampAnim 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        @keyframes stampAnim { 0% { transform: translateX(-50%) scale(0.2) rotate(10deg); opacity: 0; } 30% { transform: translateX(-50%) scale(1.2) rotate(-5deg); opacity: 1; } 70% { transform: translateX(-50%) scale(1) rotate(-5deg) translateY(0px); opacity: 1; } 100% { transform: translateX(-50%) scale(1) rotate(-5deg) translateY(-30px); opacity: 0; } }
+
+        /* リザルト画面コンテンツ */
+        .result-content { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; width: 100%; }
+        
+        .score-box { background: radial-gradient(ellipse at center, rgba(255,215,0,0.3) 0%, transparent 70%); padding: 15px 20px; margin-bottom: 15px; }
+        .score-label { font-size: 18px; font-weight: bold; color: #fff; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); letter-spacing: 2px; }
+        .score-value { font-size: 54px; font-weight: 900; color: #fff; text-shadow: 0 0 20px #ffeb3b, 0 4px 0 #e65100; background: linear-gradient(to bottom, #fff, #ffd700); -webkit-background-clip: text; -webkit-text-fill-color: transparent; line-height: 1.1; }
+        
+        .stats-cards { display: flex; gap: 15px; margin-bottom: 20px; width: 90%; justify-content: center; }
+        .stats-card { background: rgba(255,255,255,0.15); backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.3); border-radius: 15px; padding: 10px 15px; width: 45%; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .stats-card-title { font-size: 12px; color: #e0f7fa; margin-bottom: 5px; font-weight: bold;}
+        .stats-card-value { font-size: 20px; font-weight: bold; color: #fff; }
+        
+        .title-badge { background: linear-gradient(135deg, #ff4081, #d500f9); border: 2px solid #ffd700; border-radius: 30px; padding: 8px 25px; box-shadow: 0 0 15px rgba(255,215,0,0.5), inset 0 0 10px rgba(255,255,255,0.5); font-size: 20px; font-weight: bold; margin-bottom: 15px; position: relative; color: white;}
+        .title-badge::before, .title-badge::after { content: '★'; position: absolute; top: 50%; transform: translateY(-50%); color: #ffd700; font-size: 14px; }
+        .title-badge::before { left: 10px; }
+        .title-badge::after { right: 10px; }
+
+        /* ぬい界の頂点 専用スタイル */
+        .title-top { background: linear-gradient(135deg, #ffb300, #ffea00) !important; color: #d50000 !important; border: 3px solid #fff !important; box-shadow: 0 0 25px #ffeb3b, inset 0 0 15px rgba(255,255,255,0.8) !important; animation: topBadgePulse 1.5s infinite alternate; text-shadow: 1px 1px 0px rgba(255,255,255,0.8); }
+        .title-top::before { content: '👑' !important; font-size: 18px !important; color: #d50000 !important;}
+        .title-top::after { content: '👑' !important; font-size: 18px !important; color: #d50000 !important;}
+        @keyframes topBadgePulse { 0% { transform: scale(1); box-shadow: 0 0 15px #ffeb3b, inset 0 0 10px rgba(255,255,255,0.5); } 100% { transform: scale(1.05); box-shadow: 0 0 30px #ffeb3b, inset 0 0 20px rgba(255,255,255,0.9); } }
+
+        /* 特殊メッセージ */
+        .result-message { background: rgba(255,255,255,0.9); border: 2px solid var(--p-main); border-radius: 20px; padding: 12px 18px; font-size: 15px; font-weight: bold; color: var(--p-dark); width: 85%; max-width: 350px; text-align: center; margin-bottom: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.2); position: relative; animation: msgPop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; opacity: 0;}
+        .result-message::after { content: ''; position: absolute; top: -10px; left: 50%; transform: translateX(-50%); border-width: 0 10px 10px 10px; border-style: solid; border-color: transparent transparent var(--p-main) transparent; }
+        @keyframes msgPop { 0% { transform: translateY(20px) scale(0.9); opacity: 0; } 100% { transform: translateY(0) scale(1); opacity: 1; } }
+
+        .record-stamp { display: inline-block; background: #ff5252; color: #fff; font-size: 12px; font-weight: 900; padding: 3px 10px; border-radius: 5px; border: 2px dashed #fff; transform: rotate(-10deg); box-shadow: 2px 2px 5px rgba(0,0,0,0.3); margin-bottom: 10px; }
+        .highscore-stamp { background: #ffd700; color: #d50000; border-color: #d50000; font-size: 14px; transform: rotate(-5deg) scale(1.2); margin-bottom: 15px; animation: pulse 1s infinite alternate; }
+
+        .btn-sub { margin-top: 10px; padding: 10px 30px; border-radius: 25px; border: none; background: white; color: var(--p-dark); font-weight: bold; cursor: pointer; font-size: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.2); transition: transform 0.1s; }
+        .btn-sub:active { transform: scale(0.95); }
+
+        /* INFOリンク & モーダル */
+        .info-link {
+            margin-top: 15px;
+            color: rgba(255,255,255,0.8);
+            font-size: 14px;
+            text-decoration: underline;
+            cursor: pointer;
+            background: rgba(255,255,255,0.18);
+            border: 1px solid rgba(255,255,255,0.55);
+            border-radius: 16px;
+            padding: 6px 14px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+        }
+        .info-link:hover { color: #fff; }
+        
+        .info-modal-content { background: rgba(255,255,255,0.95); width: 90%; max-width: 400px; max-height: 85%; border-radius: 15px; padding: 25px 20px; box-sizing: border-box; box-shadow: 0 10px 25px rgba(0,0,0,0.3); overflow-y: auto; position: relative; color: #333; text-align: left; }
+        .info-close-btn { position: absolute; top: 10px; right: 15px; background: none; border: none; font-size: 28px; font-weight: bold; color: #999; cursor: pointer; padding: 0; line-height: 1; }
+        .info-close-btn:hover { color: #333; }
+        .info-section { margin-bottom: 20px; }
+        .info-section h3 { font-size: 15px; color: var(--p-dark); margin: 0 0 8px 0; border-bottom: 2px solid var(--p-light); padding-bottom: 3px; }
+        .info-section p { font-size: 13px; line-height: 1.6; margin: 0; color: #444; }
+        .info-section a { color: var(--p-dark); text-decoration: underline; font-weight: bold; }
+
+        /* 短い画面用（スタート・リザルト共通）最適化 */
+        @media (max-height: 700px) {
+            #start-screen { justify-content: flex-start; } 
+            #start-screen .start-content { margin-top: auto; margin-bottom: auto; } 
+            .title-img { max-height: 145px; margin-bottom: 10px; }
+            .start-desc { font-size: 13px; margin-bottom: 10px; }
+            .start-avatar { max-width: 160px; margin-bottom: 15px; }
+            .start-cards { margin-bottom: 15px; gap: 8px; }
+            .start-card { padding: 6px 8px; }
+            .start-card-title { font-size: 10px; margin-bottom: 2px;}
+            .start-card-value { font-size: 16px; }
+            .btn-main { margin-top: 8px; padding: 12px 25px; font-size: 16px; }
+
+            #result-screen { overflow-y: auto; justify-content: flex-start; }
+            .result-content { padding-top: 15px; padding-bottom: 20px; }
+            .result-content > h1 { font-size: 26px; margin-bottom: 0;}
+            .score-box { padding: 10px; margin-bottom: 10px; }
+            .score-label { font-size: 14px; }
+            .score-value { font-size: 42px; }
+            .stats-cards { margin-bottom: 15px; gap: 10px; }
+            .stats-card { padding: 8px 12px; }
+            .stats-card-title { font-size: 11px; margin-bottom: 2px;}
+            .stats-card-value { font-size: 18px; }
+            .title-badge { margin-bottom: 15px; padding: 6px 20px; font-size: 18px; }
+            .result-message { font-size: 14px; padding: 10px 15px; margin-bottom: 15px; }
+            .btn-sub { margin-top: 8px; padding: 8px 25px; font-size: 15px; }
+            .highscore-stamp { margin-bottom: 10px; }
+        }
+
+        /* PC用最適化レイアウト */
+        @media (min-width: 768px) {
+            body { align-items: center; }
+            #game-container {
+                width: min(760px, calc(100vw - 40px));
+                height: min(850px, calc(100dvh - 40px));
+                border-radius: 24px;
+                box-shadow: 0 15px 50px rgba(0,0,0,0.6);
+            }
+            #tray-scroll-area { height: 200px; overflow: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+            #tray { grid-template-columns: repeat(3, 1fr); max-width: 600px; width: 100%; margin: 0 auto; padding: 12px 20px 20px; box-sizing: border-box; }
+            #msg-bubble { max-width: 500px; font-size: 16px; margin-bottom: 25px; }
+            #avatar-container { width: 240px; }
+            .result-content { max-width: 550px; }
+            .start-avatar { max-width: 210px; }
+            .btn-main:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.4), inset 0 -3px 0 rgba(0,0,0,0.1); }
+            .btn-sub:hover { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(0,0,0,0.3); }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container" class="bg-lv1">
+    <div id="start-screen" class="overlay overlay-bg" style="justify-content: flex-start; overflow-y: auto;">
+        <div class="bg-effects"></div>
+        <div class="start-content">
+            <img src="title.png" alt="タイトル" class="title-img">
+            <div class="start-desc" style="text-align: center;">
+                ランぬの修行を手伝って<br>ぬい界の頂点を目指せ！
+            </div>
+            
+            <div style="position: relative;">
+                <div class="avatar-glow"></div>
+                <img src="avatar.png" alt="ランぬ" class="start-avatar">
+            </div>
+
+            <div class="start-cards">
+                <div class="start-card" style="text-align: center;">
+                    <div class="start-card-title">BEST TIME</div>
+                    <div id="best-time-value" class="start-card-value">--.--s</div>
+                </div>
+                <div class="start-card" style="text-align: center;">
+                    <div class="start-card-title">HIGH SCORE</div>
+                    <div id="high-score-value" class="start-card-value">-----</div>
+                </div>
+            </div>
+
+            <button class="btn-main" onclick="initAudio(); startGame();">修行をはじめる！</button>
+            <a href="#" onclick="showInfo(); return false;" class="info-link">ⓘ INFO</a>
+        </div>
+    </div>
+
+    <!-- INFOモーダル -->
+    <div id="info-modal" class="overlay" style="display: none; background: rgba(0,0,0,0.7); z-index: 2000;">
+        <div class="info-modal-content">
+            <button class="info-close-btn" onclick="hideInfo()">×</button>
+            <h2 style="color: var(--p-dark); margin-top: 0; font-size: 20px; text-align: center;">INFO</h2>
+            
+            <section class="info-section">
+                <h3>■ 遊び方</h3>
+                <p>
+                    ⭐︎非公式同人ゲームです⭐︎<br><br>
+                    ランぬが欲しがっているものを素早く選ぼう！<br><br>
+                    間違えると少しの間動けなくなります。<br><br>
+                    レベルが上がると難易度が上がります。<br>
+                    レベル8をクリアすれば修行完了！<br>
+                    タイムとコンボでスコアが決まります。
+                </p>
+            </section>
+
+            <section class="info-section">
+                <h3>■ CREDIT</h3>
+                <p>
+                    ゲーム制作：ろかス<br>
+                    イラスト：水田しち
+                </p>
+            </section>
+
+            <section class="info-section">
+                <h3>■ お問い合わせ</h3>
+                <p>
+                    <a href="https://marshmallow-qa.com/oj0afz3donoawsc" id="contact-link" target="_blank" rel="noopener">不具合報告・お問い合わせはこちら</a>
+                </p>
+            </section>
+        </div>
+    </div>
+
+    <div id="gameover-screen" class="overlay" style="display: none; background: rgba(0,0,0,0.9);">
+        <h1 style="font-size: 32px; color: var(--danger);">TIME UP...</h1>
+        <button class="btn-main" onclick="location.reload()">リベンジだ！</button>
+    </div>
+
+    <div id="result-screen" class="overlay overlay-bg" style="display: none;">
+        <div class="bg-effects"></div>
+        <div class="result-content">
+            <h1 style="font-size: 32px; margin: 0 0 10px 0; text-shadow: 2px 2px 0 rgba(0,0,0,0.3);">修行完了！</h1>
+            
+            <div class="score-box">
+                <div class="score-label" style="text-align: center;">SCORE</div>
+                <div id="final-score" class="score-value" style="text-align: center;">0</div>
+            </div>
+
+            <div class="stats-cards">
+                <div class="stats-card" style="text-align: center;">
+                    <div class="stats-card-title">⏱ 記録</div>
+                    <div class="stats-card-value"><span id="final-time"></span>s</div>
+                </div>
+                <div class="stats-card" style="text-align: center;">
+                    <div class="stats-card-title">🔥 最高コンボ</div>
+                    <div class="stats-card-value"><span id="final-combo"></span> <span style="font-size:12px;">COMBO</span></div>
+                </div>
+            </div>
+            
+            <div id="result-title" class="title-badge" style="text-align: center;"></div>
+            
+            <div id="result-message" class="result-message"></div>
+
+            <div id="new-record-msg" class="record-stamp" style="display: none;">New Record!</div>
+            <div id="new-highscore-msg" class="record-stamp highscore-stamp" style="display: none;">NEW HIGH SCORE!</div>
+            
+            <button class="btn-sub" onclick="shareX()" style="background: #1DA1F2; color: white; border: none; margin-top: 5px;">報告する</button>
+            <button class="btn-sub" onclick="location.reload()">リトライ</button>
+            <button onclick="location.reload()" style="background:none; border:none; color:white; margin-top:15px; text-decoration:underline; cursor:pointer; font-size:14px; z-index: 10;">タイトルへ</button>
+        </div>
+    </div>
+
+    <div id="timer-area">
+        <p id="timer-display">0.00</p>
+        <p id="limit-display">残り: <span id="time-left">100.0</span>s</p>
+        <div id="header">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                <div class="stats" style="margin-bottom: 0;">修行Lv. <span id="lv">1</span> / 8</div>
+                <div id="bonus-display" class="bonus-text"></div>
+            </div>
+            <div id="exp-bar-bg"><div id="exp-bar-fill"></div></div>
+        </div>
+    </div>
+
+    <div id="stage">
+        <div id="msg-bubble"><span id="wanted">準備中...</span></div>
+        <div id="avatar-container">
+            <img src="avatar.png" id="avatar-img" alt="ランぬ" onerror="this.style.display='none';">
+        </div>
+        <div class="combo-area">
+            <div id="combo-display" class="combo-text"></div>
+        </div>
+        <div id="reaction-display" class="reaction-text"></div>
+    </div>
+
+    <div id="tray-scroll-area">
+        <div id="tray"></div>
+    </div>
+</div>
+
+<script>
+    let audioCtx = null;
+    function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+    function playTone(freq, type, duration, vol=0.1) {
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+    }
+    const sounds = {
+        correct: () => { playTone(880, 'sine', 0.2); playTone(1320, 'sine', 0.2); },
+        wrong: () => { playTone(200, 'sawtooth', 0.5, 0.05); },
+        lvUp: () => { [523, 659, 783, 1046].forEach((f, i) => setTimeout(() => playTone(f, 'square', 0.4, 0.05), i * 100)); },
+        click: () => { playTone(600, 'sine', 0.1, 0.05); }
+    };
+
+    const TIME_LIMIT = 100;
+    const MAX_LEVEL = 8;
+    
+    // スコア計算用定数
+    const SCORE_BASE = 100000;
+    const TIME_SCORE_MULTIPLIER = 1000;
+    const COMBO_SCORE_BONUS = 300;
+
+    const FINAL_LEVEL_DISPLAY_TIME = 800; // 0.8秒
+    const BONUS_CHANCE = 0.02;
+    
+    let love = 0, lv = 1, wantedItem = "", isLocked = false, startTime = 0, gameActive = false, feintTimeout = null, gameClearTime = 0;
+    let combo = 0;
+    let maxCombo = 0;
+    let finalScore = 0;
+    let hideWantedTimeout = null;
+    let reactionTimeout = null;
+    let comboDisplayTimeout = null;
+    let bonusRounds = 0;
+    let currentTitle = "";
+
+    const WANTED_TEMPLATES = [
+        "{item}を頼む！", 
+        "{item}！", 
+        "{item}を持ってきてくれ！", 
+        "{item}が欲しいぞ！", 
+        "う〜ん、{item} だ！"
+    ];
+
+    const REACTIONS = [
+        "それだ！", "さすがだな！", "はやいぞ！", "いいぞ！", "よし、次だ！", "その調子！"
+    ];
+
+    const TITLES = [
+        { minScore: 55000, name: "ぬい界の頂点" },
+        { minScore: 45000, name: "達人ぬい" },
+        { minScore: 35000, name: "一人前のぬい" },
+        { minScore: 25000, name: "修行中ぬい" },
+        { minScore: 0,     name: "ぬい界の見習い" }
+    ];
+
+    const itemData = [
+        { name: 'クッキー', icon: '🍪' }, { name: 'カニ', icon: '🦀' }, { name: 'アイス', icon: '🍦' },
+        { name: '剣', icon: '⚔️' }, { name: '本', icon: '📚' }, { name: 'ねこ', icon: '🐱' }
+    ];
+
+    window.onload = function() {
+        const bestTime = localStorage.getItem('rannu_ta_best');
+        const highScore = localStorage.getItem('rannu_ta_high_score');
+        
+        document.getElementById('best-time-value').innerText = bestTime ? `${parseFloat(bestTime).toFixed(2)}s` : "--.--s";
+        document.getElementById('high-score-value').innerText = highScore ? parseInt(highScore, 10).toLocaleString() : "-----";
+        
+        renderButtons();
+    };
+
+    function showInfo() {
+        document.getElementById('info-modal').style.display = 'flex';
+    }
+
+    function hideInfo() {
+        document.getElementById('info-modal').style.display = 'none';
+    }
+
+    function renderButtons() {
+        const tray = document.getElementById('tray');
+        let currentItems = [...itemData];
+        if (lv >= 6) {
+            for (let i = currentItems.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [currentItems[i], currentItems[j]] = [currentItems[j], currentItems[i]];
+            }
+        }
+        tray.innerHTML = '';
+        currentItems.forEach(item => {
+            const btn = document.createElement('div');
+            btn.className = 'item-btn';
+            btn.onclick = () => tapItem(item.name);
+            btn.innerHTML = `<span>${item.icon}</span><div class="item-label">${item.name}</div>`;
+            tray.appendChild(btn);
+        });
+    }
+
+    function startGame() {
+        document.getElementById('start-screen').style.display = 'none';
+        gameActive = true;
+        startTime = Date.now();
+        love = 0; lv = 1; isLocked = false;
+        combo = 0; maxCombo = 0; finalScore = 0; bonusRounds = 0;
+        document.getElementById('wanted').classList.remove('wanted-hidden');
+        updateComboDisplay();
+        updateBonusDisplay();
+        updateBackground();
+        renderButtons();
+        setWanted();
+        requestAnimationFrame(updateTimer);
+    }
+
+    function updateTimer() {
+        if (!gameActive) return;
+        const elapsed = (Date.now() - startTime) / 1000;
+        const remaining = Math.max(0, TIME_LIMIT - elapsed);
+        document.getElementById('timer-display').innerText = elapsed.toFixed(2);
+        document.getElementById('time-left').innerText = remaining.toFixed(1);
+        if (remaining <= 0) { gameOver(); return; }
+        requestAnimationFrame(updateTimer);
+    }
+
+    function updateBackground() {
+        const container = document.getElementById('game-container');
+        container.className = ''; 
+        if (lv === MAX_LEVEL) container.classList.add('bg-rainbow');
+        else container.classList.add(`bg-lv${lv}`);
+    }
+
+    function setWanted() {
+        if (!gameActive || isLocked) return;
+        clearTimeout(feintTimeout);
+        clearTimeout(hideWantedTimeout);
+
+        const wantedEl = document.getElementById('wanted');
+        wantedEl.classList.remove('wanted-hidden');
+
+        const randIndex = Math.floor(Math.random() * itemData.length);
+        wantedItem = itemData[randIndex].name;
+        
+        // 要求文ランダム化とテンプレートの保持
+        const template = WANTED_TEMPLATES[Math.floor(Math.random() * WANTED_TEMPLATES.length)];
+        wantedEl.innerText = template.replace("{item}", wantedItem);
+        document.getElementById('msg-bubble').style.color = "black";
+
+        // Lv.8 非表示タイマー（文章全体を見えなくする）
+        if (lv === MAX_LEVEL) {
+            hideWantedTimeout = setTimeout(() => {
+                if (gameActive && !isLocked) {
+                    wantedEl.classList.add('wanted-hidden');
+                }
+            }, FINAL_LEVEL_DISPLAY_TIME);
+        }
+
+        // ボーナスタイム表示の更新
+        updateBonusDisplay();
+
+        // ボーナスタイム処理（フェイント回避）
+        let feintChance = 0;
+        if (bonusRounds > 0) {
+            feintChance = 0; 
+        } else {
+            feintChance = lv === 1 ? 0 : 0.25 + (lv * 0.08);
+        }
+
+        if (lv >= 2 && Math.random() < feintChance) {
+            let feintDelay = Math.max(300, 950 - (lv * 70)); 
+            feintTimeout = setTimeout(() => {
+                if(!gameActive || isLocked) return;
+                clearTimeout(hideWantedTimeout);
+                
+                let newItem;
+                do { newItem = itemData[Math.floor(Math.random() * itemData.length)].name; } while (newItem === wantedItem);
+                wantedItem = newItem;
+                
+                wantedEl.classList.remove('wanted-hidden');
+                wantedEl.innerText = "あ、やっぱり " + wantedItem + "！";
+                document.getElementById('msg-bubble').style.color = "var(--danger)";
+
+                // フェイント後もLv.8なら非表示タイマーを再設定
+                if (lv === MAX_LEVEL) {
+                    hideWantedTimeout = setTimeout(() => {
+                        if (gameActive && !isLocked) {
+                            wantedEl.classList.add('wanted-hidden');
+                        }
+                    }, FINAL_LEVEL_DISPLAY_TIME);
+                }
+            }, feintDelay);
+        }
+    }
+
+    function updateComboDisplay() {
+        const cd = document.getElementById('combo-display');
+        cd.classList.remove('combo-lvl2', 'combo-lvl3', 'combo-lvl4');
+        clearTimeout(comboDisplayTimeout);
+        
+        if (combo >= 2) {
+            cd.innerText = combo + " COMBO!";
+            if (combo >= 30) cd.classList.add('combo-lvl4');
+            else if (combo >= 20) cd.classList.add('combo-lvl3');
+            else if (combo >= 10) cd.classList.add('combo-lvl2');
+            
+            cd.classList.remove('combo-anim');
+            void cd.offsetWidth;
+            cd.classList.add('combo-anim');
+
+            comboDisplayTimeout = setTimeout(() => {
+                cd.classList.remove('combo-anim');
+            }, 600);
+        } else {
+            cd.classList.remove('combo-anim');
+        }
+    }
+
+    function updateBonusDisplay() {
+        const bd = document.getElementById('bonus-display');
+        if (bonusRounds > 0) {
+            bd.innerText = "BONUS ×" + bonusRounds;
+            bd.style.opacity = 1;
+        } else {
+            bd.style.opacity = 0;
+        }
+    }
+
+    function showReaction() {
+        clearTimeout(reactionTimeout);
+        const rd = document.getElementById('reaction-display');
+        rd.innerText = REACTIONS[Math.floor(Math.random() * REACTIONS.length)];
+        rd.style.color = "#fff";
+        rd.style.background = "#0288d1";
+        rd.style.borderColor = "#fff";
+        rd.classList.remove('reaction-anim');
+        void rd.offsetWidth;
+        rd.classList.add('reaction-anim');
+        reactionTimeout = setTimeout(() => {
+            rd.classList.remove('reaction-anim');
+        }, 800);
+    }
+
+    function showBonusReaction() {
+        clearTimeout(reactionTimeout);
+        const rd = document.getElementById('reaction-display');
+        rd.innerText = "ランぬ絶好調！";
+        rd.style.color = "#fff";
+        rd.style.background = "linear-gradient(45deg, #ff4081, #ffd700)";
+        rd.style.borderColor = "#fff";
+        rd.classList.remove('reaction-anim');
+        void rd.offsetWidth;
+        rd.classList.add('reaction-anim');
+        reactionTimeout = setTimeout(() => {
+            rd.classList.remove('reaction-anim');
+        }, 1200);
+    }
+
+    function createParticles() {
+        const container = document.getElementById('avatar-container');
+        
+        const ring = document.createElement('div');
+        ring.className = 'ring-flash';
+        container.appendChild(ring);
+        setTimeout(() => ring.remove(), 600);
+
+        for(let i = 0; i < 6; i++) {
+            const p = document.createElement('div');
+            p.className = 'particle ' + (Math.random() > 0.5 ? 'star' : 'sparkle');
+            p.style.setProperty('--tx', (Math.random() - 0.5) * 150 + 'px');
+            p.style.setProperty('--ty', (Math.random() - 0.5) * 150 - 50 + 'px');
+            p.style.left = '50%';
+            p.style.top = '50%';
+            container.appendChild(p);
+            setTimeout(() => p.remove(), 800);
+        }
+    }
+
+    function tapItem(name) {
+        if (!gameActive || isLocked) return;
+        
+        const elapsed = (Date.now() - startTime) / 1000;
+        if (elapsed >= TIME_LIMIT) {
+            gameOver();
+            return;
+        }
+        
+        sounds.click();
+        if (name === wantedItem) {
+            sounds.correct();
+            combo++;
+            if (combo > maxCombo) maxCombo = combo;
+            updateComboDisplay();
+
+            let isBonusTriggered = false;
+            
+            if (bonusRounds > 0) {
+                bonusRounds--;
+            }
+            
+            if (bonusRounds === 0 && Math.random() < BONUS_CHANCE) {
+                bonusRounds = 3;
+                isBonusTriggered = true;
+            }
+
+            createParticles();
+            if (isBonusTriggered) {
+                showBonusReaction();
+            } else {
+                showReaction();
+            }
+
+            love += 25;
+            const av = document.getElementById('avatar-container');
+            av.style.transform = "translateY(-10px)";
+            setTimeout(() => av.style.transform = "translateY(0)", 150);
+            
+            if (love >= 100) {
+                 if (lv === MAX_LEVEL) {
+                     gameClearTime = elapsed;
+                 }
+                 levelUp();
+            } else { 
+                 if(lv >= 6) renderButtons(); 
+                 setWanted(); 
+            }
+        } else {
+            sounds.wrong();
+            combo = 0;
+            updateComboDisplay();
+            
+            if (bonusRounds > 0) {
+                bonusRounds--;
+            }
+            
+            applyPenalty();
+        }
+        updateUI();
+    }
+
+    function applyPenalty() {
+        isLocked = true;
+        clearTimeout(feintTimeout); 
+        clearTimeout(hideWantedTimeout);
+        const wantedEl = document.getElementById('wanted');
+        wantedEl.classList.remove('wanted-hidden');
+        document.getElementById('avatar-container').classList.add('sulking');
+        document.getElementById('avatar-img').classList.add('sulking-filter');
+        document.getElementById('msg-bubble').style.backgroundColor = "#f5f5f5";
+        wantedEl.innerText = "えっ、それじゃないぞ！";
+        document.querySelectorAll('.item-btn').forEach(b => b.classList.add('disabled'));
+        setTimeout(() => {
+            if (!gameActive) return;
+            isLocked = false;
+            document.getElementById('avatar-container').classList.remove('sulking');
+            document.getElementById('avatar-img').classList.remove('sulking-filter');
+            document.getElementById('msg-bubble').style.backgroundColor = "white";
+            document.querySelectorAll('.item-btn').forEach(b => b.classList.remove('disabled'));
+            if (lv >= 6) renderButtons();
+            setWanted();
+        }, 1500);
+    }
+
+    function levelUp() {
+        lv++; love = 0;
+        
+        if (lv > MAX_LEVEL) { 
+            finishGame(); 
+            return; 
+        }
+        
+        updateBackground();
+        sounds.lvUp();
+        isLocked = true;
+        clearTimeout(hideWantedTimeout);
+        
+        const wantedEl = document.getElementById('wanted');
+        wantedEl.classList.remove('wanted-hidden');
+
+        let lvMsg = "";
+        if (lv === 8) lvMsg = "もっと修行に付き合ってくれ！";
+        else lvMsg = "ありがとう！俺、もっとやれるぞ！";
+        
+        wantedEl.innerText = lvMsg;
+        
+        setTimeout(() => { 
+            if (!gameActive) return; 
+            isLocked = false; 
+            renderButtons(); 
+            setWanted(); 
+            updateUI(); 
+        }, 1200);
+    }
+
+    function gameOver() { 
+        sounds.wrong(); 
+        gameActive = false; 
+        clearTimeout(feintTimeout);
+        clearTimeout(hideWantedTimeout);
+        clearTimeout(reactionTimeout);
+        clearTimeout(comboDisplayTimeout);
+        document.getElementById('gameover-screen').style.display = 'flex'; 
+    }
+
+    function animateScore(targetScore, duration) {
+        const scoreElement = document.getElementById('final-score');
+        let startTimestamp = null;
+        const step = (timestamp) => {
+            if (!startTimestamp) startTimestamp = timestamp;
+            const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+            const currentScore = Math.floor(targetScore * (1 === progress ? 1 : 1 - Math.pow(2, -10 * progress)));
+            scoreElement.innerText = currentScore.toLocaleString();
+            if (progress < 1) {
+                window.requestAnimationFrame(step);
+            } else {
+                scoreElement.innerText = targetScore.toLocaleString();
+            }
+        };
+        window.requestAnimationFrame(step);
+    }
+
+    function getResultMessage() {
+        if (maxCombo === 32) return "一度も途切れなかったな！完璧だ！";
+        if (gameClearTime <= 30) return "俺と同じくらい速い記録だ！";
+        if (finalScore >= 55000) return "ついにぬい界の頂点だ！ここまで付き合ってくれてありがとな！";
+        if (finalScore >= 45000) return "すごいぞ！もう立派な達人ぬいだな！";
+        if (finalScore >= 35000) return "もう一人前だな！いい修行だったぞ！";
+        if (finalScore >= 25000) return "いい調子だ！このまま修行を続けよう！";
+        return "まだまだこれからだ！一緒にもっと修行しよう！";
+    }
+
+    function finishGame() {
+        gameActive = false;
+        clearTimeout(feintTimeout);
+        clearTimeout(hideWantedTimeout);
+        clearTimeout(reactionTimeout);
+        clearTimeout(comboDisplayTimeout);
+        
+        finalScore = Math.max(0, Math.round(SCORE_BASE - (gameClearTime * TIME_SCORE_MULTIPLIER) + (maxCombo * COMBO_SCORE_BONUS)));
+
+        for (let i = 0; i < TITLES.length; i++) {
+            if (finalScore >= TITLES[i].minScore) {
+                currentTitle = TITLES[i].name;
+                break;
+            }
+        }
+        
+        document.getElementById('final-time').innerText = gameClearTime.toFixed(2);
+        document.getElementById('final-combo').innerText = maxCombo;
+        
+        const titleBadge = document.getElementById('result-title');
+        titleBadge.innerText = "★ " + currentTitle + " ★";
+        if (currentTitle === "ぬい界の頂点") {
+            titleBadge.classList.add('title-top');
+        } else {
+            titleBadge.classList.remove('title-top');
+        }
+
+        document.getElementById('result-message').innerText = getResultMessage();
+
+        const prevBest = localStorage.getItem('rannu_ta_best');
+        if (!prevBest || gameClearTime < parseFloat(prevBest)) {
+            localStorage.setItem('rannu_ta_best', gameClearTime);
+            document.getElementById('new-record-msg').style.display = 'inline-block';
+        } else {
+            document.getElementById('new-record-msg').style.display = 'none';
+        }
+
+        const prevHigh = localStorage.getItem('rannu_ta_high_score');
+        if (!prevHigh || finalScore > parseInt(prevHigh, 10)) {
+            localStorage.setItem('rannu_ta_high_score', finalScore);
+            document.getElementById('new-highscore-msg').style.display = 'inline-block';
+        } else {
+            document.getElementById('new-highscore-msg').style.display = 'none';
+        }
+
+        document.getElementById('result-screen').style.display = 'flex';
+        animateScore(finalScore, 800);
+    }
+
+    function updateUI() { document.getElementById('lv').innerText = Math.min(lv, MAX_LEVEL); document.getElementById('exp-bar-fill').style.width = love + "%"; }
+    
+    function shareX() {
+        const text = encodeURIComponent(`ランぬ、【${currentTitle}】SCORE ${finalScore.toLocaleString()}で修行完了だ！\n記録${gameClearTime.toFixed(2)}秒 / 最高${maxCombo} COMBO\n称号：${currentTitle}\n#ランぬ修行中`);
+        window.open(`https://twitter.com/intent/tweet?text=${text}`, '_blank');
+    }
+</script>
+
+</body>
+</html>
