@@ -73,8 +73,8 @@
         #tray-scroll-area { flex-shrink: 0; height: 200px; background: rgba(255,255,255,0.5); border-top: 1px solid rgba(0,0,0,0.1); overflow-y: auto; }
         #tray { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px 12px 30px; }
         .item-btn { border: 1px solid rgba(0,0,0,0.1); border-radius: 15px; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 80px; cursor: pointer; background: white; transition: 0.1s; }
+        .item-image { width: 44px; height: 44px; object-fit: contain; }
         .item-label { font-size: 9px; font-weight: bold; color: #666; margin-top: 2px; text-align: center; }
-        .item-btn span { font-size: 24px; }
         .item-btn:active { transform: scale(0.9); }
         .item-btn.disabled { opacity: 0.2; pointer-events: none; }
         
@@ -430,8 +430,12 @@
     ];
 
     const itemData = [
-        { name: 'クッキー', icon: '🍪' }, { name: 'カニ', icon: '🦀' }, { name: 'アイス', icon: '🍦' },
-        { name: '剣', icon: '⚔️' }, { name: '本', icon: '📚' }, { name: 'ねこ', icon: '🐱' }
+        { name: 'プリン', image: '01.png' },
+        { name: '本', image: '02.png' },
+        { name: '剣', image: '03.png' },
+        { name: 'ドラゴン', image: '04.png' },
+        { name: 'ねこ', image: '05.png' },
+        { name: 'カニ', image: '06.png' }
     ];
 
     window.onload = function() {
@@ -466,7 +470,7 @@
             const btn = document.createElement('div');
             btn.className = 'item-btn';
             btn.onclick = () => tapItem(item.name);
-            btn.innerHTML = `<span>${item.icon}</span><div class="item-label">${item.name}</div>`;
+            btn.innerHTML = `<img class="item-image" src="${item.image}" alt="${item.name}"><div class="item-label">${item.name}</div>`;
             tray.appendChild(btn);
         });
     }
