@@ -21,7 +21,6 @@
             transition: background 0.5s ease;
         }
         
-        /* レベル別背景色（フラットカラーに変更） */
         .bg-lv1 { background: #eefbff !important; }
         .bg-lv2 { background: #eef8ef !important; }
         .bg-lv3 { background: #fffbe5 !important; }
@@ -57,11 +56,9 @@
         #avatar-container { width: 60%; max-width: 250px; flex: 1; min-height: 0; display: flex; justify-content: center; align-items: flex-end; transition: 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); position: relative;}
         #avatar-img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 10px 15px rgba(0,0,0,0.1)); z-index: 2; position: relative;}
         
-        /* フラッシュ演出 */
         .ring-flash { position: absolute; width: 100px; height: 100px; border-radius: 50%; border: 15px solid rgba(255,215,0,0.8); top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.1); opacity: 1; pointer-events: none; z-index: 1; animation: flashAnim 0.6s ease-out forwards; }
         @keyframes flashAnim { 100% { transform: translate(-50%, -50%) scale(3); opacity: 0; border-width: 2px; } }
-        
-        /* パーティクル演出 */
+
         .particle { position: absolute; width: 15px; height: 15px; border-radius: 50%; background: gold; pointer-events: none; z-index: 3; animation: particleAnim 0.8s cubic-bezier(0.1, 0.8, 0.3, 1) forwards; }
         .particle.star { background: transparent; clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); background-color: #ffeb3b; }
         .particle.sparkle { background: transparent; clip-path: polygon(50% 0%, 55% 45%, 100% 50%, 55% 55%, 50% 100%, 45% 55%, 0% 50%, 45% 45%); background-color: #fff; }
@@ -80,12 +77,10 @@
         
         .overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(2, 136, 209, 0.98); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 100; color: white; text-align: center; padding: 20px; box-sizing: border-box; }
         
-        /* スタート画面・リザルト画面共通 華やか背景 */
         .overlay-bg { background: linear-gradient(135deg, rgba(2, 136, 209, 0.95), rgba(129, 212, 250, 0.95)); }
         .bg-effects { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; background-image: radial-gradient(circle, rgba(255,255,255,0.3) 2px, transparent 3px); background-size: 40px 40px; animation: bgScroll 30s linear infinite; }
         @keyframes bgScroll { 0% { background-position: 0 0; } 100% { background-position: 120px 120px; } }
 
-        /* タイトル・スタート画面要素 */
         #start-screen { justify-content: flex-start; overflow-y: auto; }
         .start-content { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; width: 100%; margin-top: auto; margin-bottom: auto; padding: 20px 0; flex-shrink: 0; }
         .title-img { width: min(90%, 360px); max-height: 190px; object-fit: contain; height: auto; margin-bottom: 12px; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3)); animation: floatTitle 3s ease-in-out infinite; }
@@ -109,7 +104,6 @@
         .sulking-filter { filter: grayscale(1) contrast(1.2) opacity(0.7) !important; }
         @keyframes shake { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
 
-        /* コンボ表示（控えめなデザイン・レイアウト内に配置） */
         .combo-area { height: 24px; display: flex; justify-content: center; align-items: center; margin-top: 5px; margin-bottom: 5px;}
         .combo-text { font-size: 18px; font-weight: bold; color: #ff9800; pointer-events: none; opacity: 0; transition: transform 0.1s, opacity 0.2s; transform: scale(1); }
         .combo-anim { transform: scale(1.08) !important; opacity: 1 !important; }
@@ -117,15 +111,12 @@
         .combo-lvl3 { color: #e65100; font-size: 20px; font-weight: 900;}
         .combo-lvl4 { color: #ff6d00; font-size: 24px; font-weight: 900; }
 
-        /* ボーナス表示（タイマーエリア付近に移動） */
         .bonus-text { display: inline-block; font-size: 12px; font-weight: bold; color: #ff4081; background: rgba(255,255,255,0.9); padding: 2px 8px; border-radius: 10px; border: 2px solid #ff4081; pointer-events: none; opacity: 0; transition: opacity 0.2s; margin-left: 10px; }
         
-        /* リアクションスタンプ表示 */
         .reaction-text { position: absolute; bottom: 150px; left: 50%; transform: translateX(-50%) rotate(-5deg); font-size: 20px; font-weight: 900; color: #fff; background: #0288d1; padding: 8px 18px; border-radius: 20px; border: 3px solid #fff; box-shadow: 0 5px 15px rgba(0,0,0,0.3); pointer-events: none; opacity: 0; z-index: 15; white-space: nowrap; transition: opacity 0.3s; }
         .reaction-anim { animation: stampAnim 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
         @keyframes stampAnim { 0% { transform: translateX(-50%) scale(0.2) rotate(10deg); opacity: 0; } 30% { transform: translateX(-50%) scale(1.2) rotate(-5deg); opacity: 1; } 70% { transform: translateX(-50%) scale(1) rotate(-5deg) translateY(0px); opacity: 1; } 100% { transform: translateX(-50%) scale(1) rotate(-5deg) translateY(-30px); opacity: 0; } }
 
-        /* リザルト画面コンテンツ */
         .result-content { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; width: 100%; }
         
         .score-box { background: radial-gradient(ellipse at center, rgba(255,215,0,0.3) 0%, transparent 70%); padding: 15px 20px; margin-bottom: 15px; }
@@ -142,13 +133,11 @@
         .title-badge::before { left: 10px; }
         .title-badge::after { right: 10px; }
 
-        /* ぬい界の頂点 専用スタイル */
         .title-top { background: linear-gradient(135deg, #ffb300, #ffea00) !important; color: #d50000 !important; border: 3px solid #fff !important; box-shadow: 0 0 25px #ffeb3b, inset 0 0 15px rgba(255,255,255,0.8) !important; animation: topBadgePulse 1.5s infinite alternate; text-shadow: 1px 1px 0px rgba(255,255,255,0.8); }
         .title-top::before { content: '👑' !important; font-size: 18px !important; color: #d50000 !important;}
         .title-top::after { content: '👑' !important; font-size: 18px !important; color: #d50000 !important;}
         @keyframes topBadgePulse { 0% { transform: scale(1); box-shadow: 0 0 15px #ffeb3b, inset 0 0 10px rgba(255,255,255,0.5); } 100% { transform: scale(1.05); box-shadow: 0 0 30px #ffeb3b, inset 0 0 20px rgba(255,255,255,0.9); } }
 
-        /* 特殊メッセージ */
         .result-message { background: rgba(255,255,255,0.9); border: 2px solid var(--p-main); border-radius: 20px; padding: 12px 18px; font-size: 15px; font-weight: bold; color: var(--p-dark); width: 85%; max-width: 350px; text-align: center; margin-bottom: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.2); position: relative; animation: msgPop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; opacity: 0;}
         .result-message::after { content: ''; position: absolute; top: -10px; left: 50%; transform: translateX(-50%); border-width: 0 10px 10px 10px; border-style: solid; border-color: transparent transparent var(--p-main) transparent; }
         @keyframes msgPop { 0% { transform: translateY(20px) scale(0.9); opacity: 0; } 100% { transform: translateY(0) scale(1); opacity: 1; } }
@@ -159,7 +148,6 @@
         .btn-sub { margin-top: 10px; padding: 10px 30px; border-radius: 25px; border: none; background: white; color: var(--p-dark); font-weight: bold; cursor: pointer; font-size: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.2); transition: transform 0.1s; }
         .btn-sub:active { transform: scale(0.95); }
 
-        /* INFOリンク & モーダル */
         .info-link {
             margin-top: 15px;
             color: rgba(255,255,255,0.8);
@@ -182,7 +170,6 @@
         .info-section p { font-size: 13px; line-height: 1.6; margin: 0; color: #444; }
         .info-section a { color: var(--p-dark); text-decoration: underline; font-weight: bold; }
 
-        /* 短い画面用（スタート・リザルト共通）最適化 */
         @media (max-height: 700px) {
             #start-screen { justify-content: flex-start; } 
             #start-screen .start-content { margin-top: auto; margin-bottom: auto; } 
@@ -211,7 +198,6 @@
             .highscore-stamp { margin-bottom: 10px; }
         }
 
-        /* PC用最適化レイアウト */
         @media (min-width: 768px) {
             body { align-items: center; }
             #game-container {
@@ -263,7 +249,6 @@
         </div>
     </div>
 
-    <!-- INFOモーダル -->
     <div id="info-modal" class="overlay" style="display: none; background: rgba(0,0,0,0.7); z-index: 2000;">
         <div class="info-modal-content">
             <button class="info-close-btn" onclick="hideInfo()">×</button>
@@ -285,7 +270,8 @@
                 <h3>■ CREDIT</h3>
                 <p>
                     ゲーム制作：ろかス<br>
-                    イラスト：水田しち
+                    イラスト：水田しちさん　スライムさん<br>
+                    いつもありがとうございます！
                 </p>
             </section>
 
@@ -518,12 +504,10 @@
         const randIndex = Math.floor(Math.random() * itemData.length);
         wantedItem = itemData[randIndex].name;
         
-        // 要求文ランダム化とテンプレートの保持
         const template = WANTED_TEMPLATES[Math.floor(Math.random() * WANTED_TEMPLATES.length)];
         wantedEl.innerText = template.replace("{item}", wantedItem);
         document.getElementById('msg-bubble').style.color = "black";
 
-        // Lv.8 非表示タイマー（文章全体を見えなくする）
         if (lv === MAX_LEVEL) {
             hideWantedTimeout = setTimeout(() => {
                 if (gameActive && !isLocked) {
@@ -532,10 +516,8 @@
             }, FINAL_LEVEL_DISPLAY_TIME);
         }
 
-        // ボーナスタイム表示の更新
         updateBonusDisplay();
 
-        // ボーナスタイム処理（フェイント回避）
         let feintChance = 0;
         if (bonusRounds > 0) {
             feintChance = 0; 
