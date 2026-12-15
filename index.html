@@ -126,7 +126,9 @@
         .reaction-anim { animation: stampAnim 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
         @keyframes stampAnim { 0% { transform: translateX(-50%) scale(0.2) rotate(10deg); opacity: 0; } 30% { transform: translateX(-50%) scale(1.2) rotate(-5deg); opacity: 1; } 70% { transform: translateX(-50%) scale(1) rotate(-5deg) translateY(0px); opacity: 1; } 100% { transform: translateX(-50%) scale(1) rotate(-5deg) translateY(-30px); opacity: 0; } }
 
-        .result-content { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; width: 100%; }
+        #result-screen { overflow-y: auto; justify-content: flex-start; }
+        .result-content { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; width: 100%; flex-shrink: 0; margin-top: auto; margin-bottom: auto; padding: 10px 0; }
+        .result-avatar { display: block; width: 132px; height: 132px; object-fit: contain; margin: 0 0 12px; filter: drop-shadow(0 6px 10px rgba(0,0,0,0.2)); }
         
         .score-box { background: radial-gradient(ellipse at center, rgba(255,215,0,0.3) 0%, transparent 70%); padding: 15px 20px; margin-bottom: 15px; }
         .score-label { font-size: 18px; font-weight: bold; color: #fff; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); letter-spacing: 2px; }
@@ -193,6 +195,7 @@
 
             #result-screen { overflow-y: auto; justify-content: flex-start; }
             .result-content { padding-top: 15px; padding-bottom: 20px; }
+            .result-avatar { width: 96px; height: 96px; margin-bottom: 8px; }
             .result-content > h1 { font-size: 26px; margin-bottom: 0;}
             .score-box { padding: 10px; margin-bottom: 10px; }
             .score-label { font-size: 14px; }
@@ -239,7 +242,7 @@
             
             <div style="position: relative;">
                 <div class="avatar-glow"></div>
-                <img src="avatar.png" alt="ランぬ" class="start-avatar">
+                <img src="avatar00.png" alt="ランぬ" class="start-avatar" onerror="this.onerror=null; this.src='avatar.png';">
             </div>
 
             <div class="start-cards">
@@ -321,6 +324,8 @@
             
             <div id="result-title" class="title-badge" style="text-align: center;"></div>
             
+            <img id="result-avatar" class="result-avatar" alt="修行の成果を見せるランぬ">
+
             <div id="result-message" class="result-message"></div>
 
             <div id="new-record-msg" class="record-stamp" style="display: none;">New Record!</div>
@@ -347,7 +352,7 @@
     <div id="stage">
         <div id="msg-bubble"><span id="wanted">準備中...</span></div>
         <div id="avatar-container">
-            <img src="avatar.png" id="avatar-img" alt="ランぬ" onerror="this.style.display='none';">
+            <img src="avatar00.png" id="avatar-img" alt="ランぬ" onerror="this.onerror=null; this.src='avatar.png';">
         </div>
         <div class="combo-area">
             <div id="combo-display" class="combo-text"></div>
@@ -385,7 +390,11 @@
 
     const TIME_LIMIT = 100;
     const MAX_LEVEL = 8;
-    
+    // リポジトリ直下のランぬ画像（2レベルごとに次の段階へ）
+    const AVATAR_IMAGES = ['avatar00.png', 'avatar01.png', 'avatar.png', 'avatar02.png'];
+    // リザルト画像の段階が上がるスコア（第2・第3・第4段階）
+    const RESULT_AVATAR_THRESHOLDS = [35000, 45000, 55000];
+
     // スコア計算用定数
     const SCORE_BASE = 100000;
     const TIME_SCORE_MULTIPLIER = 1000;
@@ -480,6 +489,7 @@
         updateComboDisplay();
         updateBonusDisplay();
         updateBackground();
+        updateAvatar();
         renderButtons();
         setWanted();
         requestAnimationFrame(updateTimer);
@@ -493,6 +503,31 @@
         document.getElementById('time-left').innerText = remaining.toFixed(1);
         if (remaining <= 0) { gameOver(); return; }
         requestAnimationFrame(updateTimer);
+    }
+
+    function setAvatarImage(avatar, image) {
+        avatar.onload = () => { avatar.style.display = ''; };
+        avatar.onerror = () => {
+            // 指定画像が未配置の場合は、基本画像を表示する。
+            if (avatar.getAttribute('src') !== 'avatar.png') {
+                avatar.src = 'avatar.png';
+            } else {
+                avatar.style.display = 'none';
+            }
+        };
+        avatar.style.display = '';
+        avatar.src = image;
+    }
+
+    function updateAvatar() {
+        const level = Math.max(1, Math.min(lv, MAX_LEVEL));
+        const stage = Math.floor((level - 1) / 2);
+        setAvatarImage(document.getElementById('avatar-img'), AVATAR_IMAGES[stage]);
+    }
+
+    function updateResultAvatar() {
+        const stage = RESULT_AVATAR_THRESHOLDS.filter(minScore => finalScore >= minScore).length;
+        setAvatarImage(document.getElementById('result-avatar'), AVATAR_IMAGES[stage]);
     }
 
     function updateBackground() {
@@ -737,6 +772,7 @@
         }
         
         updateBackground();
+        updateAvatar();
         sounds.lvUp();
         isLocked = true;
         clearTimeout(hideWantedTimeout);
@@ -823,6 +859,7 @@
             titleBadge.classList.remove('title-top');
         }
 
+        updateResultAvatar();
         document.getElementById('result-message').innerText = getResultMessage();
 
         const prevBest = localStorage.getItem('rannu_ta_best');
