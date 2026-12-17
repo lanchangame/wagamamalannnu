@@ -227,6 +227,27 @@
             .btn-main:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.4), inset 0 -3px 0 rgba(0,0,0,0.1); }
             .btn-sub:hover { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(0,0,0,0.3); }
         }
+        .item-btn { touch-action: manipulation; user-select: none; box-sizing: border-box; }
+        #tray { padding-bottom: 12px; }
+        .reaction-text { bottom: min(150px, 30%); }
+        .stats-card, .result-message { box-sizing: border-box; }
+        .stats-card { min-width: 0; padding-inline: 4px; }
+        .title-badge { max-width: 95%; box-sizing: border-box; }
+        @media (max-height: 520px) {
+            #game-container { height: 100dvh; border-radius: 0; }
+            #timer-area { padding-top: 0; }
+            #timer-display, #limit-display { display: inline-block; font-size: 15px; margin: 2px 6px; }
+            #timer-area { text-align: center; }
+            #stage { padding-top: 3px; }
+            #msg-bubble { padding: 4px; margin-bottom: 3px; font-size: 13px; }
+            .combo-area { height: 18px; margin: 0; }
+            .combo-text { font-size: 14px; }
+            #tray-scroll-area { height: 114px; }
+            #tray { padding: 3px 6px; gap: 4px; }
+            .item-btn { height: 52px; }
+            .item-image { width: 32px; height: 32px; }
+            .reaction-text { font-size: 13px; padding: 2px 6px; }
+        }
     </style>
 </head>
 <body>
@@ -235,14 +256,14 @@
     <div id="start-screen" class="overlay overlay-bg" style="justify-content: flex-start; overflow-y: auto;">
         <div class="bg-effects"></div>
         <div class="start-content">
-            <img src="title.png" alt="タイトル" class="title-img">
+            <img src="title.png" alt="タイトル" class="title-img" onerror="this.replaceWith(document.title)">
             <div class="start-desc" style="text-align: center;">
                 ランぬの修行を手伝って<br>ぬい界の頂点を目指せ！
             </div>
             
             <div style="position: relative;">
                 <div class="avatar-glow"></div>
-                <img src="avatar00.png" alt="ランぬ" class="start-avatar" onerror="this.onerror=null; this.src='avatar.png';">
+                <img src="avatar.png" alt="ランぬ" class="start-avatar" onerror="this.hidden=true">
             </div>
 
             <div class="start-cards">
@@ -256,7 +277,7 @@
                 </div>
             </div>
 
-            <button class="btn-main" onclick="initAudio(); startGame();">修行をはじめる！</button>
+            <button class="btn-main" onclick="startGame();">修行をはじめる！</button>
             <a href="#" onclick="showInfo(); return false;" class="info-link">ⓘ INFO</a>
         </div>
     </div>
@@ -298,7 +319,7 @@
 
     <div id="gameover-screen" class="overlay" style="display: none; background: rgba(0,0,0,0.9);">
         <h1 style="font-size: 32px; color: var(--danger);">TIME UP...</h1>
-        <button class="btn-main" onclick="location.reload()">リベンジだ！</button>
+        <button class="btn-main" onclick="startGame()">リベンジだ！</button>
     </div>
 
     <div id="result-screen" class="overlay overlay-bg" style="display: none;">
@@ -331,8 +352,9 @@
             <div id="new-record-msg" class="record-stamp" style="display: none;">New Record!</div>
             <div id="new-highscore-msg" class="record-stamp highscore-stamp" style="display: none;">NEW HIGH SCORE!</div>
             
+            <small id="save-warning" hidden>この端末に記録を保存できませんでした。</small>
             <button class="btn-sub" onclick="shareX()" style="background: #1DA1F2; color: white; border: none; margin-top: 5px;">報告する</button>
-            <button class="btn-sub" onclick="location.reload()">リトライ</button>
+            <button class="btn-sub" onclick="startGame()">リトライ</button>
             <button onclick="location.reload()" style="background:none; border:none; color:white; margin-top:15px; text-decoration:underline; cursor:pointer; font-size:14px; z-index: 10;">タイトルへ</button>
         </div>
     </div>
@@ -367,7 +389,13 @@
 
 <script>
     let audioCtx = null;
-    function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+    function initAudio() {
+        try {
+            const Audio = window.AudioContext || window.webkitAudioContext;
+            if (!audioCtx && Audio) audioCtx = new Audio();
+            if (audioCtx?.state === 'suspended') audioCtx.resume().catch(() => {});
+        } catch { audioCtx = null; }
+    }
     function playTone(freq, type, duration, vol=0.1) {
         if (!audioCtx) return;
         const osc = audioCtx.createOscillator();
@@ -442,15 +470,30 @@
         { name: 'カニ', image: '06.png' }
     ];
 
-    window.onload = function() {
-        const bestTime = localStorage.getItem('rannu_ta_best');
-        const highScore = localStorage.getItem('rannu_ta_high_score');
+    function readRecord(key) {
+        try {
+            const raw = localStorage.getItem(key);
+            const n = Number(raw);
+            if (!raw?.trim() || !Number.isFinite(n) || n < 0) return null;
+            if (key === 'rannu_ta_best') return n > 0 && n < TIME_LIMIT ? n : null;
+            return Number.isInteger(n) && n <= SCORE_BASE + MAX_LEVEL * 4 * COMBO_SCORE_BONUS ? n : null;
+        } catch { return null; }
+    }
+
+    function saveRecord(key, value) {
+        try { localStorage.setItem(key, value); }
+        catch { document.getElementById('save-warning').hidden = false; }
+    }
+
+    function showRecords() {
+        const bestTime = readRecord('rannu_ta_best');
+        const highScore = readRecord('rannu_ta_high_score');
         
         document.getElementById('best-time-value').innerText = bestTime ? `${parseFloat(bestTime).toFixed(2)}s` : "--.--s";
-        document.getElementById('high-score-value').innerText = highScore ? parseInt(highScore, 10).toLocaleString() : "-----";
+        document.getElementById('high-score-value').innerText = highScore !== null ? highScore.toLocaleString() : "-----";
         
-        renderButtons();
-    };
+    }
+    showRecords();
 
     function showInfo() {
         document.getElementById('info-modal').style.display = 'flex';
@@ -474,35 +517,55 @@
             const btn = document.createElement('div');
             btn.className = 'item-btn';
             btn.onclick = () => tapItem(item.name);
-            btn.innerHTML = `<img class="item-image" src="${item.image}" alt="${item.name}"><div class="item-label">${item.name}</div>`;
+            btn.innerHTML = `<img class="item-image" src="${item.image}" alt="" draggable="false" onerror="this.style.display='none'"><div class="item-label">${item.name}</div>`;
             tray.appendChild(btn);
         });
     }
 
+    let lockTimer, scoreFrame, timerFrame;
     function startGame() {
+        if (gameActive) return;
+        initAudio();
+        clearTimeout(lockTimer);
+        cancelAnimationFrame(scoreFrame);
+        cancelAnimationFrame(timerFrame);
+        for (const id of ['result-screen','gameover-screen','info-modal']) {
+            document.getElementById(id).style.display = 'none';
+        }
+        document.getElementById('save-warning').hidden = true;
+        document.getElementById('result-screen').scrollTop = 0;
+        document.getElementById('tray-scroll-area').scrollTop = 0;
+        document.getElementById('avatar-container').classList.remove('sulking');
+        document.getElementById('avatar-img').classList.remove('sulking-filter');
+        document.getElementById('msg-bubble').style.backgroundColor = 'white';
+        document.getElementById('reaction-display').classList.remove('reaction-anim');
+        document.querySelectorAll('.particle,.ring-flash').forEach(el => el.remove());
+        gameClearTime = 0;
+        currentTitle = '';
         document.getElementById('start-screen').style.display = 'none';
         gameActive = true;
-        startTime = Date.now();
+        startTime = performance.now();
         love = 0; lv = 1; isLocked = false;
         combo = 0; maxCombo = 0; finalScore = 0; bonusRounds = 0;
         document.getElementById('wanted').classList.remove('wanted-hidden');
         updateComboDisplay();
         updateBonusDisplay();
+        updateUI();
         updateBackground();
         updateAvatar();
         renderButtons();
         setWanted();
-        requestAnimationFrame(updateTimer);
+        updateTimer();
     }
 
     function updateTimer() {
         if (!gameActive) return;
-        const elapsed = (Date.now() - startTime) / 1000;
+        const elapsed = (performance.now() - startTime) / 1000;
         const remaining = Math.max(0, TIME_LIMIT - elapsed);
         document.getElementById('timer-display').innerText = elapsed.toFixed(2);
         document.getElementById('time-left').innerText = remaining.toFixed(1);
         if (remaining <= 0) { gameOver(); return; }
-        requestAnimationFrame(updateTimer);
+        timerFrame = requestAnimationFrame(updateTimer);
     }
 
     function setAvatarImage(avatar, image) {
@@ -516,7 +579,7 @@
             }
         };
         avatar.style.display = '';
-        avatar.src = image;
+        if (avatar.getAttribute('src') !== image || !avatar.naturalWidth) avatar.src = image;
     }
 
     function updateAvatar() {
@@ -575,9 +638,8 @@
                 if(!gameActive || isLocked) return;
                 clearTimeout(hideWantedTimeout);
                 
-                let newItem;
-                do { newItem = itemData[Math.floor(Math.random() * itemData.length)].name; } while (newItem === wantedItem);
-                wantedItem = newItem;
+                const alternatives = itemData.filter(item => item.name !== wantedItem);
+                wantedItem = alternatives[Math.floor(Math.random() * alternatives.length)].name;
                 
                 wantedEl.classList.remove('wanted-hidden');
                 wantedEl.innerText = "あ、やっぱり " + wantedItem + "！";
@@ -681,7 +743,7 @@
     function tapItem(name) {
         if (!gameActive || isLocked) return;
         
-        const elapsed = (Date.now() - startTime) / 1000;
+        const elapsed = (performance.now() - startTime) / 1000;
         if (elapsed >= TIME_LIMIT) {
             gameOver();
             return;
@@ -735,8 +797,11 @@
                 bonusRounds--;
             }
             
+            clearTimeout(reactionTimeout);
+            document.getElementById('reaction-display').classList.remove('reaction-anim');
             applyPenalty();
         }
+        updateBonusDisplay();
         updateUI();
     }
 
@@ -751,7 +816,7 @@
         document.getElementById('msg-bubble').style.backgroundColor = "#f5f5f5";
         wantedEl.innerText = "えっ、それじゃないぞ！";
         document.querySelectorAll('.item-btn').forEach(b => b.classList.add('disabled'));
-        setTimeout(() => {
+        lockTimer = setTimeout(() => {
             if (!gameActive) return;
             isLocked = false;
             document.getElementById('avatar-container').classList.remove('sulking');
@@ -764,6 +829,7 @@
     }
 
     function levelUp() {
+        clearTimeout(feintTimeout);
         lv++; love = 0;
         
         if (lv > MAX_LEVEL) { 
@@ -786,7 +852,7 @@
         
         wantedEl.innerText = lvMsg;
         
-        setTimeout(() => { 
+        lockTimer = setTimeout(() => {
             if (!gameActive) return; 
             isLocked = false; 
             renderButtons(); 
@@ -796,6 +862,7 @@
     }
 
     function gameOver() { 
+        clearTimeout(lockTimer);
         sounds.wrong(); 
         gameActive = false; 
         clearTimeout(feintTimeout);
@@ -809,17 +876,17 @@
         const scoreElement = document.getElementById('final-score');
         let startTimestamp = null;
         const step = (timestamp) => {
-            if (!startTimestamp) startTimestamp = timestamp;
+            if (startTimestamp === null) startTimestamp = timestamp;
             const progress = Math.min((timestamp - startTimestamp) / duration, 1);
             const currentScore = Math.floor(targetScore * (1 === progress ? 1 : 1 - Math.pow(2, -10 * progress)));
             scoreElement.innerText = currentScore.toLocaleString();
             if (progress < 1) {
-                window.requestAnimationFrame(step);
+                scoreFrame = window.requestAnimationFrame(step);
             } else {
                 scoreElement.innerText = targetScore.toLocaleString();
             }
         };
-        window.requestAnimationFrame(step);
+        scoreFrame = window.requestAnimationFrame(step);
     }
 
     function getResultMessage() {
@@ -852,7 +919,7 @@
         document.getElementById('final-combo').innerText = maxCombo;
         
         const titleBadge = document.getElementById('result-title');
-        titleBadge.innerText = "★ " + currentTitle + " ★";
+        titleBadge.innerText = currentTitle;
         if (currentTitle === "ぬい界の頂点") {
             titleBadge.classList.add('title-top');
         } else {
@@ -862,23 +929,25 @@
         updateResultAvatar();
         document.getElementById('result-message').innerText = getResultMessage();
 
-        const prevBest = localStorage.getItem('rannu_ta_best');
+        const prevBest = readRecord('rannu_ta_best');
         if (!prevBest || gameClearTime < parseFloat(prevBest)) {
-            localStorage.setItem('rannu_ta_best', gameClearTime);
+            saveRecord('rannu_ta_best', gameClearTime);
             document.getElementById('new-record-msg').style.display = 'inline-block';
         } else {
             document.getElementById('new-record-msg').style.display = 'none';
         }
 
-        const prevHigh = localStorage.getItem('rannu_ta_high_score');
+        const prevHigh = readRecord('rannu_ta_high_score');
         if (!prevHigh || finalScore > parseInt(prevHigh, 10)) {
-            localStorage.setItem('rannu_ta_high_score', finalScore);
+            saveRecord('rannu_ta_high_score', finalScore);
             document.getElementById('new-highscore-msg').style.display = 'inline-block';
         } else {
             document.getElementById('new-highscore-msg').style.display = 'none';
         }
 
         document.getElementById('result-screen').style.display = 'flex';
+        document.getElementById('result-screen').scrollTop = 0;
+        document.getElementById('final-score').innerText = '0';
         animateScore(finalScore, 800);
     }
 
