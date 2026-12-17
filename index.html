@@ -110,7 +110,13 @@
         .btn-main:active { transform: scale(0.95) translateY(2px); box-shadow: 0 2px 5px rgba(0,0,0,0.3), inset 0 -1px 0 rgba(0,0,0,0.1); }
         
         .sulking { animation: shake 0.1s infinite; }
-        .sulking-filter { filter: grayscale(1) contrast(1.2) opacity(0.7) !important; }
+        /* ミス中だけ一時画像を重ね、通常画像には白黒フィルターをかけない */
+        .miss-avatar {
+            position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+            max-width: 100%; max-height: 100%; object-fit: contain; z-index: 2;
+            filter: grayscale(1) contrast(1.2) opacity(.7); pointer-events: none;
+        }
+        .miss-avatar + #avatar-img { visibility: hidden; }
         @keyframes shake { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
 
         .combo-area { height: 24px; display: flex; justify-content: center; align-items: center; margin-top: 5px; margin-bottom: 5px;}
@@ -591,9 +597,7 @@
         document.getElementById('save-warning').hidden = true;
         document.getElementById('result-screen').scrollTop = 0;
         document.getElementById('tray-scroll-area').scrollTop = 0;
-        document.getElementById('avatar-container').classList.remove('sulking');
-        document.getElementById('avatar-img').classList.remove('sulking-filter');
-        document.getElementById('msg-bubble').style.backgroundColor = 'white';
+        clearPenaltyVisuals();
         document.getElementById('reaction-display').classList.remove('reaction-anim');
         document.querySelectorAll('.particle,.ring-flash').forEach(el => el.remove());
         gameClearTime = 0;
@@ -898,6 +902,13 @@
         updateUI();
     }
 
+    function clearPenaltyVisuals() {
+        document.querySelectorAll('.miss-avatar').forEach(img => img.remove());
+        plush.classList.remove('sulking');
+        document.getElementById('msg-bubble').style.backgroundColor = 'white';
+        document.querySelectorAll('.item-btn.disabled').forEach(b => b.classList.remove('disabled'));
+    }
+
     function applyPenalty() {
         resetMotion();
         isLocked = true;
@@ -905,18 +916,21 @@
         clearTimeout(hideWantedTimeout);
         const wantedEl = document.getElementById('wanted');
         wantedEl.classList.remove('wanted-hidden');
-        document.getElementById('avatar-container').classList.add('sulking');
-        document.getElementById('avatar-img').classList.add('sulking-filter');
+        const original = document.getElementById('avatar-img');
+        const copy = new Image();
+        copy.alt = '';
+        copy.className = 'miss-avatar';
+        copy.onerror = () => copy.remove();
+        copy.src = original.currentSrc || original.src;
+        original.before(copy);
+        plush.classList.add('sulking');
         document.getElementById('msg-bubble').style.backgroundColor = "#f5f5f5";
         wantedEl.innerText = "えっ、それじゃないぞ！";
         document.querySelectorAll('.item-btn').forEach(b => b.classList.add('disabled'));
         lockTimer = setTimeout(() => {
+            clearPenaltyVisuals();
             if (!gameActive) return;
             isLocked = false;
-            document.getElementById('avatar-container').classList.remove('sulking');
-            document.getElementById('avatar-img').classList.remove('sulking-filter');
-            document.getElementById('msg-bubble').style.backgroundColor = "white";
-            document.querySelectorAll('.item-btn').forEach(b => b.classList.remove('disabled'));
             if (lv >= 6) renderButtons();
             setWanted();
         }, 1500);
@@ -959,7 +973,8 @@
         }, 1200);
     }
 
-    function gameOver() { 
+    function gameOver() {
+        clearPenaltyVisuals();
         resetMotion();
         clearTimeout(lockTimer);
         sounds.wrong(); 
@@ -999,6 +1014,7 @@
     }
 
     function finishGame() {
+        clearPenaltyVisuals();
         resetMotion();
         gameActive = false;
         clearTimeout(feintTimeout);
