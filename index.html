@@ -248,6 +248,61 @@
             .item-image { width: 32px; height: 32px; }
             .reaction-text { font-size: 13px; padding: 2px 6px; }
         }
+        #avatar-img, .result-avatar {
+            transform-origin: 50% 92%;
+            animation: plushIdle 3.6s ease-in-out infinite;
+            pointer-events: none;
+        }
+        @keyframes plushIdle {
+            0%,100% { transform: translateY(0) rotate(-1deg); }
+            27% { transform: translateY(-4px) rotate(0) scale(.995,1.012); }
+            50% { transform: translateY(0) rotate(1.4deg); }
+            76% { transform: translateY(-3px) rotate(.4deg) scale(.996,1.01); }
+        }
+        #avatar-container { transition: none; }
+        #avatar-container.hop { animation: plushHop .32s ease-out; }
+        @keyframes plushHop {
+            0%,100% { transform: translateY(0); }
+            38% { transform: translateY(-9px); }
+            78% { transform: translateY(1px); }
+        }
+        #avatar-container.sulking #avatar-img { animation-play-state: paused; }
+        #avatar-container.depart #avatar-img { animation: slipAway .18s ease-in forwards; }
+        #avatar-container.arrive #avatar-img { animation: popBack .36s ease-out both; }
+        @keyframes slipAway {
+            0% { transform: scale(1); opacity: 1; }
+            45% { transform: scale(.94,1.03); }
+            100% { transform: scale(.35,.08); opacity: 0; }
+        }
+        @keyframes popBack {
+            0% { transform: scale(.35,.08); opacity: 0; }
+            35% { opacity: 1; }
+            62% { transform: translateY(-4px) scale(.97,1.04) rotate(1.8deg); }
+            84% { transform: scale(1.025,.97); }
+            100% { transform: scale(1) rotate(-1deg); }
+        }
+        #avatar-container.portal::before, #avatar-container.portal::after {
+            content: ""; position: absolute; bottom: 3%; left: 50%;
+            width: 78%; height: 8%; max-height: 25px; pointer-events: none;
+            border: 2px solid #fff; border-radius: 50%; z-index: 1;
+            background: radial-gradient(ellipse,#fff9, #8ceaff55 65%, transparent);
+            box-shadow: 0 0 8px #65d8ff99, inset 0 0 5px #6cdfff;
+            animation: softPortal .56s ease-out both;
+        }
+        #avatar-container.portal::after {
+            animation-delay: .08s; background: none; border-width: 1px; bottom: 5%;
+        }
+        @keyframes softPortal {
+            0% { transform: translateX(-50%) scale(.35); opacity: 0; }
+            33% { transform: translateX(-50%) scale(.92); opacity: .9; }
+            100% { transform: translate(-50%,-12px) scale(1.14); opacity: 0; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #avatar-container, #avatar-container #avatar-img, .result-avatar, .start-avatar,
+            #avatar-container.portal::before, #avatar-container.portal::after { animation: none !important; }
+            .particle, .ring-flash, #avatar-container.portal::before, #avatar-container.portal::after { display: none; }
+            #game-container.bg-rainbow { animation: none !important; background: #f1ebff; }
+        }
     </style>
 </head>
 <body>
@@ -526,6 +581,7 @@
     function startGame() {
         if (gameActive) return;
         initAudio();
+        resetMotion();
         clearTimeout(lockTimer);
         cancelAnimationFrame(scoreFrame);
         cancelAnimationFrame(timerFrame);
@@ -582,10 +638,40 @@
         if (avatar.getAttribute('src') !== image || !avatar.naturalWidth) avatar.src = image;
     }
 
-    function updateAvatar() {
+    const motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const plush = document.getElementById('avatar-container');
+    const avatarCache = AVATAR_IMAGES.map(src => {
+        const img = new Image();
+        img.src = src;
+        return img;
+    });
+    let swapTimer, settleTimer, hopTimer;
+    function resetMotion() {
+        clearTimeout(swapTimer);
+        clearTimeout(settleTimer);
+        clearTimeout(hopTimer);
+        plush.classList.remove('hop', 'portal', 'depart', 'arrive');
+    }
+
+    function updateAvatar(warp = false) {
         const level = Math.max(1, Math.min(lv, MAX_LEVEL));
         const stage = Math.floor((level - 1) / 2);
-        setAvatarImage(document.getElementById('avatar-img'), AVATAR_IMAGES[stage]);
+        const avatar = document.getElementById('avatar-img');
+        const cached = avatarCache[stage];
+        const image = cached.complete && !cached.naturalWidth ? 'avatar.png' : AVATAR_IMAGES[stage];
+        if (!warp || motionPreference?.matches || avatar.getAttribute('src') === image) {
+            setAvatarImage(avatar, image);
+            return;
+        }
+        resetMotion();
+        plush.classList.add('portal', 'depart');
+        swapTimer = setTimeout(() => {
+            if (!gameActive || lv !== level) return;
+            setAvatarImage(avatar, image);
+            plush.classList.remove('depart');
+            plush.classList.add('arrive');
+        }, 180);
+        settleTimer = setTimeout(resetMotion, 650);
     }
 
     function updateResultAvatar() {
@@ -767,18 +853,25 @@
                 isBonusTriggered = true;
             }
 
-            createParticles();
-            if (isBonusTriggered) {
-                showBonusReaction();
+            love += 25;
+            const changingStage = love >= 100 && lv < MAX_LEVEL && lv % 2 === 0;
+            if (changingStage || (lv === MAX_LEVEL && love >= 100)) {
+                clearTimeout(reactionTimeout);
+                document.getElementById('reaction-display').classList.remove('reaction-anim');
+                document.querySelectorAll('.particle,.ring-flash').forEach(el => el.remove());
             } else {
-                showReaction();
+                if (!motionPreference?.matches) {
+                    createParticles();
+                    clearTimeout(hopTimer);
+                    plush.classList.remove('hop');
+                    void plush.offsetWidth;
+                    plush.classList.add('hop');
+                    hopTimer = setTimeout(() => plush.classList.remove('hop'), 330);
+                }
+                if (isBonusTriggered) showBonusReaction();
+                else showReaction();
             }
 
-            love += 25;
-            const av = document.getElementById('avatar-container');
-            av.style.transform = "translateY(-10px)";
-            setTimeout(() => av.style.transform = "translateY(0)", 150);
-            
             if (love >= 100) {
                  if (lv === MAX_LEVEL) {
                      gameClearTime = elapsed;
@@ -806,6 +899,7 @@
     }
 
     function applyPenalty() {
+        resetMotion();
         isLocked = true;
         clearTimeout(feintTimeout); 
         clearTimeout(hideWantedTimeout);
@@ -838,7 +932,7 @@
         }
         
         updateBackground();
-        updateAvatar();
+        updateAvatar(lv % 2 === 1);
         sounds.lvUp();
         isLocked = true;
         clearTimeout(hideWantedTimeout);
@@ -853,7 +947,11 @@
         wantedEl.innerText = lvMsg;
         
         lockTimer = setTimeout(() => {
-            if (!gameActive) return; 
+            if (!gameActive) return;
+            if (plush.classList.contains('portal')) {
+                resetMotion();
+                updateAvatar();
+            }
             isLocked = false; 
             renderButtons(); 
             setWanted(); 
@@ -862,6 +960,7 @@
     }
 
     function gameOver() { 
+        resetMotion();
         clearTimeout(lockTimer);
         sounds.wrong(); 
         gameActive = false; 
@@ -900,6 +999,7 @@
     }
 
     function finishGame() {
+        resetMotion();
         gameActive = false;
         clearTimeout(feintTimeout);
         clearTimeout(hideWantedTimeout);
